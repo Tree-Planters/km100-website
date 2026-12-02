@@ -41,10 +41,3 @@ Build and run for production:
 npm run build
 npm run start
 ```
-
-## Useful Commands
-
-- `npm run lint` — Run Next.js linting
-- `npm run db:generate` — Regenerate the Prisma client
-- `npm run db:migrate` — Run database migrations in development
-- `npm run db:studio` — Open Prisma Studio to view and manage database records
