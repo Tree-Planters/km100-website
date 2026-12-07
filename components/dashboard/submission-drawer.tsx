@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { ApplicationEditForm } from "@/components/dashboard/application-edit-form";
 import { getProgramBySlug } from "@/lib/programs";
 import { tesdaPdfPath } from "@/lib/tesda-form";
 import { cn } from "@/lib/utils";
@@ -17,12 +18,17 @@ export function SubmissionDrawer({
   updatingId,
   onClose,
   onStatusChange,
+  onUpdateDetails,
   startWithForm = false,
 }: {
   item: DashboardSubmission;
   updatingId: string | null;
   onClose: () => void;
   onStatusChange: (id: string, status: SubmissionStatus) => void;
+  onUpdateDetails: (
+    id: string,
+    fields: Record<string, unknown>
+  ) => Promise<boolean>;
   /** Opens the drawer straight into the A4 registration form. */
   startWithForm?: boolean;
 }) {
@@ -30,6 +36,8 @@ export function SubmissionDrawer({
   const [pendingStatus, setPendingStatus] = useState<SubmissionStatus | null>(null);
   // Full A4 Learners Profile Form (TESDA MIS 03-01)
   const [showForm, setShowForm] = useState(startWithForm);
+  // Inline edit mode for the application details
+  const [editing, setEditing] = useState(false);
 
   const formUrl = tesdaPdfPath(item.referenceNumber);
 
@@ -45,11 +53,15 @@ export function SubmissionDrawer({
         setShowForm(false);
         return;
       }
+      if (editing) {
+        setEditing(false);
+        return;
+      }
       onClose();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose, pendingStatus, showForm]);
+  }, [editing, onClose, pendingStatus, showForm]);
 
   const activeStatus =
     STATUS_CONFIG[item.status as keyof typeof STATUS_CONFIG] || STATUS_CONFIG.PENDING;
@@ -106,19 +118,58 @@ export function SubmissionDrawer({
               </p>
             </div>
 
-            <button
-              onClick={onClose}
-              aria-label="Close details"
-              className="rounded-full p-2 text-km-charcoal/50 transition-colors hover:bg-km-warm-white hover:text-km-charcoal"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!editing && !showForm && (
+                <button
+                  type="button"
+                  onClick={() => setEditing(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-km-charcoal/15 bg-white px-3.5 py-1.5 text-[11px] font-semibold text-km-charcoal/75 transition-colors hover:border-km-orange/60 hover:text-km-orange"
+                >
+                  <svg
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16.86 4.49a2.12 2.12 0 0 1 3 3L7.5 19.85l-4.5 1.5 1.5-4.5L16.86 4.49Z"
+                    />
+                  </svg>
+                  Edit details
+                </button>
+              )}
+
+              <button
+                onClick={onClose}
+                aria-label="Close details"
+                className="rounded-full p-2 text-km-charcoal/50 transition-colors hover:bg-km-warm-white hover:text-km-charcoal"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="px-6 pb-6">
+          {editing ? (
+            <ApplicationEditForm
+              item={item}
+              saving={updatingId === item.id}
+              onCancel={() => setEditing(false)}
+              onSave={async (fields) => {
+                const saved = await onUpdateDetails(item.id, fields);
+                if (saved) setEditing(false);
+                return saved;
+              }}
+            />
+          ) : (
+            <>
           {/* Status Updater */}
           <div className="mt-5 rounded-2xl border border-km-charcoal/10 bg-km-warm-white/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -499,6 +550,8 @@ export function SubmissionDrawer({
               </div>
             </section>
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

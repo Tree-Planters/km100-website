@@ -38,7 +38,15 @@ export function ApplicationsView({
   initialStatus?: string;
   initialDate?: string | null;
 }) {
-  const { submissions, loading, error, updatingId, refetch, updateStatus } = useSubmissions();
+  const {
+    submissions,
+    loading,
+    error,
+    updatingId,
+    refetch,
+    updateStatus,
+    updateDetails,
+  } = useSubmissions();
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -688,6 +696,7 @@ export function ApplicationsView({
           updatingId={updatingId}
           onClose={() => setActiveItem(null)}
           onStatusChange={updateStatus}
+          onUpdateDetails={updateDetails}
         />
       )}
     </div>

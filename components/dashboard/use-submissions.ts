@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { SubmissionStatus } from "@/lib/dashboard";
+import type { DashboardSubmission, SubmissionStatus } from "@/lib/dashboard";
 import {
+  applyFields,
   applyStatus,
   getServerSnapshot,
   getSnapshot,
@@ -59,6 +60,39 @@ export function useSubmissions() {
     []
   );
 
+  /** Save edited application details. Resolves true when the save succeeded. */
+  const updateDetails = useCallback(
+    async (id: string, fields: Record<string, unknown>) => {
+      setUpdatingId(id);
+      try {
+        const res = await fetch("/api/dashboard", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, fields }),
+        });
+        const data = await res.json().catch(() => null);
+
+        if (!res.ok) {
+          alert(data?.error || "Failed to update the application details.");
+          return false;
+        }
+
+        applyFields(
+          id,
+          (data?.submission ?? fields) as Partial<DashboardSubmission>
+        );
+        return true;
+      } catch (err) {
+        console.error("Failed to update application details:", err);
+        alert("Error updating the application. Please verify the database connection.");
+        return false;
+      } finally {
+        setUpdatingId(null);
+      }
+    },
+    []
+  );
+
   return {
     submissions: snapshot.submissions,
     loading: snapshot.status === "idle" || snapshot.status === "loading",
@@ -66,5 +100,6 @@ export function useSubmissions() {
     updatingId,
     refetch,
     updateStatus,
+    updateDetails,
   };
 }

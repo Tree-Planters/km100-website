@@ -189,6 +189,35 @@ export function applyStatus(id: string, status: SubmissionStatus) {
   emit();
 }
 
+/** Merge edited application details into the cache after a successful save. */
+export function applyFields(
+  id: string,
+  fields: Partial<DashboardSubmission>
+) {
+  let changed = false;
+
+  const submissions = state.submissions.map((submission) => {
+    if (submission.id !== id) return submission;
+    changed = true;
+    return {
+      ...submission,
+      ...fields,
+      id: submission.id,
+      updatedAt: new Date().toISOString(),
+    };
+  });
+
+  if (!changed) return;
+
+  state = {
+    ...state,
+    submissions,
+    fetchedAt: state.fetchedAt ?? Date.now(),
+  };
+  persist();
+  emit();
+}
+
 export function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
