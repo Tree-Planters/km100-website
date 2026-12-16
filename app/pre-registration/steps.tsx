@@ -1,6 +1,6 @@
 "use client";
 
-import { programs } from "@/lib/programs";
+import { PROGRAM_SLOT_LIMIT, programs } from "@/lib/programs";
 import {
   CIVIL_STATUS_OPTIONS,
   CLASSIFICATION_OPTIONS,
@@ -1021,7 +1021,8 @@ export function StepClassification() {
 }
 
 export function StepCourse() {
-  const { errors, form, set } = useRegistration();
+  const { errors, form, set, slotUsage } = useRegistration();
+  const selectedSlots = form.program ? slotUsage?.[form.program] : undefined;
 
   return (
     <div className="space-y-6">
@@ -1040,12 +1041,35 @@ export function StepCourse() {
           className={cn(selectClass, "text-base sm:text-sm")}
         >
           <option value="">Choose a diploma program</option>
-          {programs.map((program) => (
-            <option key={program.slug} value={program.slug}>
-              {program.name}
-            </option>
-          ))}
+          {programs.map((program) => {
+            const slots = slotUsage?.[program.slug];
+            const full = slots?.remaining === 0;
+            return (
+              <option key={program.slug} value={program.slug} disabled={full}>
+                {program.name}
+                {slots
+                  ? full
+                    ? " — Full"
+                    : ` — ${slots.remaining} ${slots.remaining === 1 ? "slot" : "slots"} left`
+                  : ""}
+              </option>
+            );
+          })}
         </select>
+        {selectedSlots ? (
+          <p
+            className={cn(
+              "mt-1.5 text-xs",
+              selectedSlots.remaining === 0
+                ? "text-red-600"
+                : "text-km-charcoal/60"
+            )}
+          >
+            {selectedSlots.remaining === 0
+              ? `This program is full (${PROGRAM_SLOT_LIMIT} of ${PROGRAM_SLOT_LIMIT} slots taken). Please choose another program.`
+              : `${selectedSlots.taken} of ${PROGRAM_SLOT_LIMIT} slots taken — ${selectedSlots.remaining} left.`}
+          </p>
+        ) : null}
         {errors.program ? (
           <p className="mt-1 text-xs text-red-600">{errors.program}</p>
         ) : null}

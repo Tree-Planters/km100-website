@@ -216,7 +216,7 @@ and a manual "Retry Connection" on error.
 
 | Page | What it shows |
 | --- | --- |
-| `/dashboard` | Four status cards (Pending / Contacted / Enrolled / Archived) with share bars, and one card per program; both link into filtered lists |
+| `/dashboard` | Four status cards (Pending / Contacted / Ready for Admission / Archived) with share bars, and one card per program; both link into filtered lists |
 | `/dashboard/applications` | Search (name, reference, e-mail, mobile, city), program/status selects, calendar day filter with prev/next, 10 rows per page with compact pagination, and a row action that opens the drawer or jumps straight to the form |
 | `/dashboard/reports` | CSV and XLSX export of all records (28 columns, frozen bold header, auto-filter, column widths) |
 

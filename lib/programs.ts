@@ -10,6 +10,11 @@ export const PROGRAM_SLUGS = [
 
 export type ProgramSlug = (typeof PROGRAM_SLUGS)[number];
 
+/** Slots per program. Archived applications do not hold a slot. */
+export const PROGRAM_SLOT_LIMIT = 25;
+
+export type ProgramSlotUsage = { taken: number; remaining: number };
+
 export type ProgramScope = {
   title: string;
   body: string;

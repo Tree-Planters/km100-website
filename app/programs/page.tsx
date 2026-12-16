@@ -3,7 +3,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { ButtonLink } from "@/components/ui/button";
-import { programs } from "@/lib/programs";
+import { PROGRAM_SLOT_LIMIT, programs } from "@/lib/programs";
+import { getProgramSlots } from "@/lib/slots";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Academic Programs",
@@ -40,6 +43,24 @@ const steps = [
   },
 ];
 
+function SlotBadge({ slots }: { slots?: { taken: number; remaining: number } }) {
+  if (!slots) return null;
+
+  if (slots.remaining === 0) {
+    return (
+      <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-semibold tracking-[0.06em] text-red-700">
+        Full
+      </span>
+    );
+  }
+
+  return (
+    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold tracking-[0.06em] text-emerald-700">
+      {slots.remaining} of {PROGRAM_SLOT_LIMIT} slots left
+    </span>
+  );
+}
+
 function ArrowRight() {
   return (
     <svg
@@ -57,7 +78,9 @@ function ArrowRight() {
   );
 }
 
-export default function ProgramsPage() {
+export default async function ProgramsPage() {
+  const slots = await getProgramSlots();
+
   return (
     <>
       <PageHeader
@@ -140,7 +163,10 @@ export default function ProgramsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 md:justify-end">
+                <div className="flex flex-wrap items-center gap-3 md:justify-end">
+                  {slots ? (
+                    <SlotBadge slots={slots[program.slug]} />
+                  ) : null}
                   <span className="rounded-full border border-km-charcoal/15 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-km-charcoal/60 uppercase">
                     3-Year Diploma · PQF 5
                   </span>

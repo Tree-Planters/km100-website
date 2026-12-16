@@ -23,7 +23,7 @@ const STATUS_TONE: Record<SubmissionStatus, "amber" | "blue" | "emerald" | "neut
 const STATUS_UNIT: Record<SubmissionStatus, string> = {
   PENDING: "awaiting",
   CONTACTED: "in progress",
-  ENROLLED: "admitted",
+  ENROLLED: "ready",
   ARCHIVED: "closed",
 };
 

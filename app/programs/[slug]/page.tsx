@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { ButtonLink } from "@/components/ui/button";
-import { getProgramBySlug, programs } from "@/lib/programs";
+import { PROGRAM_SLOT_LIMIT, getProgramBySlug, programs } from "@/lib/programs";
+import { getProgramSlots } from "@/lib/slots";
 import { siteConfig } from "@/lib/site-config";
+
+export const dynamic = "force-dynamic";
 
 type ProgramPageProps = { params: Promise<{ slug: string }> };
 
@@ -31,6 +34,9 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
   if (!program) notFound();
 
   const otherPrograms = programs.filter((item) => item.slug !== program.slug);
+  const slots = await getProgramSlots();
+  const programSlots = slots?.[program.slug];
+  const isFull = programSlots?.remaining === 0;
 
   return (
     <>
@@ -94,6 +100,24 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
                 </dt>
                 <dd className="mt-1 font-heading text-lg">PQF Level 5</dd>
               </div>
+              {programSlots ? (
+                <div>
+                  <dt className="text-[11px] font-semibold tracking-[0.12em] text-km-charcoal/50 uppercase">
+                    Slots
+                  </dt>
+                  <dd
+                    className={
+                      isFull
+                        ? "mt-1 font-heading text-lg text-red-700"
+                        : "mt-1 font-heading text-lg"
+                    }
+                  >
+                    {isFull
+                      ? "Full"
+                      : `${programSlots.remaining} of ${PROGRAM_SLOT_LIMIT} left`}
+                  </dd>
+                </div>
+              ) : null}
               <div className="col-span-2">
                 <dt className="text-[11px] font-semibold tracking-[0.12em] text-km-charcoal/50 uppercase">
                   Where
@@ -104,13 +128,20 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
               </div>
             </dl>
 
-            <ButtonLink
-              href="/pre-registration"
-              shape="pill"
-              className="mt-6 w-full"
-            >
-              Pre-register for this program
-            </ButtonLink>
+            {isFull ? (
+              <p className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-800">
+                All {PROGRAM_SLOT_LIMIT} slots for this program are taken.
+                Please choose another program.
+              </p>
+            ) : (
+              <ButtonLink
+                href="/pre-registration"
+                shape="pill"
+                className="mt-6 w-full"
+              >
+                Pre-register for this program
+              </ButtonLink>
+            )}
           </aside>
         </div>
       </Section>
@@ -198,9 +229,11 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/pre-registration" shape="pill">
-              Pre-register
-            </ButtonLink>
+            {isFull ? null : (
+              <ButtonLink href="/pre-registration" shape="pill">
+                Pre-register
+              </ButtonLink>
+            )}
             <ButtonLink
               href="/admissions"
               variant="ghost"

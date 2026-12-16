@@ -409,7 +409,7 @@ export async function sendApplicationConfirmedEmail(
   const text = [
     `Hello ${applicant.firstName},`,
     "",
-    `Your application to ${siteConfig.name} has been confirmed, and you are now marked as enrolled.`,
+    `Your application to ${siteConfig.name} has been confirmed, and you are now marked as ready for admission.`,
     "",
     `Reference number: ${applicant.referenceNumber}`,
     `Applicant: ${fullName}`,
@@ -435,7 +435,7 @@ export async function sendApplicationConfirmedEmail(
         <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hello ${escapeHtml(
           applicant.firstName
         )},</p>
-        <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Your application to KM100 has been confirmed, and you are now marked as <strong>enrolled</strong>.</p>
+        <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Your application to KM100 has been confirmed, and you are now marked as <strong>Ready for Admission</strong>.</p>
         <table role="presentation" style="width:100%;border-collapse:collapse;margin:24px 0;font-size:14px;">
           <tr>
             <td style="padding:8px 0;color:#6b6b6b;">Reference number</td>

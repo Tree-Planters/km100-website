@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { programs, getProgramBySlug } from "@/lib/programs";
 import { cn } from "@/lib/utils";
 import { useSubmissions } from "@/components/dashboard/use-submissions";
@@ -19,6 +19,14 @@ import {
   toDateKey,
   type DashboardSubmission,
 } from "@/lib/dashboard";
+
+function countByProgram(items: DashboardSubmission[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    counts.set(item.program, (counts.get(item.program) ?? 0) + 1);
+  }
+  return counts;
+}
 
 // Loaded on first row click instead of with the applications table.
 const SubmissionDrawer = dynamic(
@@ -100,12 +108,38 @@ export function ApplicationsView({
     });
   }, [submissions, selectedProgram, selectedStatus, searchQuery, selectedDate]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredSubmissions.length / PAGE_SIZE));
+  // Group by program (course), in the order the Programs page lists them.
+  // Inside a group: newest first.
+  const groupedSubmissions = useMemo(() => {
+    const order = new Map<string, number>(
+      programs.map((p, index) => [p.slug, index])
+    );
+    const last = programs.length;
+
+    return [...filteredSubmissions].sort((a, b) => {
+      const diff =
+        (order.get(a.program) ?? last) - (order.get(b.program) ?? last);
+      if (diff !== 0) return diff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [filteredSubmissions]);
+
+  // Per-course counts: all records for the dropdown, filtered for the group headers.
+  const programCounts = useMemo(
+    () => countByProgram(submissions),
+    [submissions]
+  );
+  const groupedCounts = useMemo(
+    () => countByProgram(filteredSubmissions),
+    [filteredSubmissions]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(groupedSubmissions.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const firstVisible =
-    filteredSubmissions.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const lastVisible = Math.min(safePage * PAGE_SIZE, filteredSubmissions.length);
-  const pagedSubmissions = filteredSubmissions.slice(
+    groupedSubmissions.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const lastVisible = Math.min(safePage * PAGE_SIZE, groupedSubmissions.length);
+  const pagedSubmissions = groupedSubmissions.slice(
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE
   );
@@ -145,7 +179,7 @@ export function ApplicationsView({
             Applications
           </h1>
           <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-km-charcoal/60">
-            Every pre-registration submission, with search, program, status and day filters.
+            Every pre-registration submission, grouped by course, with search, program, status and day filters.
           </p>
         </div>
 
@@ -198,7 +232,7 @@ export function ApplicationsView({
               <option value="ALL">All Programs ({submissions.length})</option>
               {programs.map((p) => (
                 <option key={p.slug} value={p.slug}>
-                  {p.name}
+                  {p.name} ({programCounts.get(p.slug) ?? 0})
                 </option>
               ))}
             </select>
@@ -211,7 +245,7 @@ export function ApplicationsView({
               <option value="ALL">All Statuses</option>
               <option value="PENDING">Pending Review</option>
               <option value="CONTACTED">Contacted</option>
-              <option value="ENROLLED">Enrolled</option>
+              <option value="ENROLLED">Ready for Admission</option>
               <option value="ARCHIVED">Archived</option>
             </select>
 
@@ -478,15 +512,37 @@ export function ApplicationsView({
                   </td>
                 </tr>
               ) : (
-                pagedSubmissions.map((item) => {
+                pagedSubmissions.map((item, index) => {
                   const statusInfo =
                     STATUS_CONFIG[item.status as keyof typeof STATUS_CONFIG] ||
                     STATUS_CONFIG.PENDING;
                   const progObj = getProgramBySlug(item.program);
+                  const prev = index > 0 ? pagedSubmissions[index - 1] : null;
+                  const startsGroup = !prev || prev.program !== item.program;
+                  const groupCount = groupedCounts.get(item.program) ?? 0;
 
                   return (
+                    <Fragment key={item.id}>
+                      {startsGroup && (
+                        <tr className="border-b border-km-charcoal/10 bg-km-charcoal/[0.035]">
+                          <th
+                            scope="colgroup"
+                            colSpan={6}
+                            className="px-5 py-2.5 text-left"
+                          >
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="h-2 w-2 rounded-full bg-km-orange" />
+                              <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-km-charcoal">
+                                {progObj?.name || item.program}
+                              </span>
+                              <span className="rounded-full border border-km-charcoal/12 bg-white px-2 py-0.5 text-[10px] font-semibold text-km-charcoal/60">
+                                {groupCount} {groupCount === 1 ? "applicant" : "applicants"}
+                              </span>
+                            </span>
+                          </th>
+                        </tr>
+                      )}
                     <tr
-                      key={item.id}
                       className="group h-[62px] transition-colors hover:bg-km-orange/[0.045]"
                     >
                       <td className="px-5 py-4">
@@ -603,6 +659,7 @@ export function ApplicationsView({
                         </div>
                       </td>
                     </tr>
+                    </Fragment>
                   );
                 })
               )}

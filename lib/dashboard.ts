@@ -69,7 +69,7 @@ export const STATUS_CONFIG = {
     track: "bg-blue-400",
   },
   ENROLLED: {
-    label: "Enrolled",
+    label: "Ready for Admission",
     bg: "bg-emerald-50 text-emerald-700 border-emerald-200",
     dot: "bg-emerald-500",
     accent: "text-emerald-600",
@@ -210,7 +210,7 @@ export function buildExportRows(submissions: DashboardSubmission[]): string[][] 
     s.referenceNumber,
     `${s.lastName}, ${s.firstName} ${s.middleName || ""} ${s.suffix || ""}`.trim(),
     getProgramBySlug(s.program)?.name || s.program,
-    s.status,
+    STATUS_CONFIG[s.status]?.label || s.status,
     s.email,
     s.mobile,
     s.sex || "",

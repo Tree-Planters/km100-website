@@ -5,6 +5,7 @@ import {
   ageFromBirthDate,
   isCurrentlyEnrolledFromAttainment,
 } from "@/lib/tesda-form";
+import { PROGRAM_SLOT_LIMIT, getProgramBySlug } from "@/lib/programs";
 import { generateReferenceNumber } from "@/lib/utils";
 import { validatePreRegistration } from "@/lib/validation";
 
@@ -70,6 +71,22 @@ export async function POST(request: Request) {
           referenceNumber: existing.referenceNumber,
         },
         { status: 409 },
+      );
+    }
+
+    // Each program has a fixed number of slots; archived records free one up.
+    const taken = await prisma.preRegistration.count({
+      where: { program, status: { not: "ARCHIVED" } },
+    });
+
+    if (taken >= PROGRAM_SLOT_LIMIT) {
+      const programName = getProgramBySlug(program)?.name ?? program;
+      return NextResponse.json(
+        {
+          code: "PROGRAM_FULL",
+          error: `All ${PROGRAM_SLOT_LIMIT} slots for ${programName} are full. Please choose another program.`,
+        },
+        { status: 422 },
       );
     }
 

@@ -14,6 +14,7 @@ import {
   ageFromBirthDate,
   isCurrentlyEnrolledFromAttainment,
 } from "@/lib/tesda-form";
+import type { ProgramSlotUsage } from "@/lib/programs";
 import type { PreRegistrationInput } from "@/lib/validation";
 
 import {
@@ -42,6 +43,29 @@ function useRegistrationState() {
   const [confirmationEmailSent, setConfirmationEmailSent] = useState<
     boolean | null
   >(null);
+
+  // Slots taken and left per program, fetched from the server.
+  const [slotUsage, setSlotUsage] = useState<Record<
+    string,
+    ProgramSlotUsage
+  > | null>(null);
+
+  const loadSlots = useCallback(async () => {
+    try {
+      const res = await fetch("/api/pre-registration/slots", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.programs) setSlotUsage(data.programs);
+    } catch (error) {
+      console.error("[pre-registration] slot lookup failed", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSlots();
+  }, [loadSlots]);
 
   // Duplicate-email cross-check for step 1.
   const [emailCheck, setEmailCheck] = useState<{
@@ -495,6 +519,9 @@ function useRegistrationState() {
 
     if (index === 4) {
       if (!form.program) next.program = "Select the program you are enrolling in.";
+      else if (slotUsage?.[form.program]?.remaining === 0)
+        next.program =
+          "This program has no slots left. Please choose another program.";
       if (!form.acknowledgement)
         next.acknowledgement = "You must acknowledge this notice.";
       if (!form.consent)
@@ -709,6 +736,7 @@ function useRegistrationState() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (data.code === "PROGRAM_FULL") void loadSlots();
         setSubmitError(
           data.error ?? "Something went wrong. Please try again."
         );
@@ -791,6 +819,7 @@ function useRegistrationState() {
     setReferenceNumber,
     setRegions,
     setStep,
+    slotUsage,
     setSubmitError,
     step,
     submitError,

@@ -79,7 +79,7 @@ export function SubmissionDrawer({
     CONTACTED:
       "The applicant is marked as Contacted. Use this once you have reached out to them about their pre-registration.",
     ENROLLED:
-      "The applicant is marked as officially Enrolled. Confirm this only after the enrollment requirements are complete.",
+      "The applicant is marked as Ready for Admission. Confirm this only after the admission requirements are complete.",
     ARCHIVED:
       "The applicant is moved to Archived and leaves the active queue. Use this for closed or withdrawn applications.",
   };
